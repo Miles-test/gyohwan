@@ -20,7 +20,7 @@
 - `supabase/migrations`: 데이터베이스 구조와 권한 규칙
 - `supabase/tests`: 권한 규칙 시험
 
-빌드 과정이 없습니다. `main`에 올리면 GitHub Pages(https://miles-test.github.io/gyohwan/)에 자동으로 반영됩니다.
+빌드 과정이 없습니다. `main`에 올리면 GitHub Pages(https://papersky-korea.github.io/gyohwan/)에 자동으로 반영됩니다.
 
 ## 실제 모드 켜기
 
