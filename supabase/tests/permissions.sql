@@ -37,6 +37,8 @@ begin
     ['남의 이름으로 손들 수 없다', b, format('insert into public.hands (seat_id, member_id) values (''{s1}'', %L)', c), '42501'],
     ['승인 전에는 손들 수 없다', d, format('insert into public.hands (seat_id, member_id) values (''{s1}'', %L)', d), '42501'],
     ['팀원은 손든다', b, format('insert into public.hands (seat_id, member_id) values (''{s1}'', %L)', b), '1'],
+    ['한마디는 500자를 넘을 수 없다', b, format('insert into public.hands (seat_id, member_id, msg) values (''{s2}'', %L, repeat(''가'', 501))', b), '23514'],
+    ['한마디는 500자까지 쓴다', b, format('insert into public.hands (seat_id, member_id, msg) values (''{s2}'', %L, repeat(''가'', 500))', b), '1'],
     ['남의 손을 못 내린다', c, 'delete from public.hands where seat_id = ''{s1}''', '0'],
     ['부탁받지 않으면 수락 못 한다', c, 'select public.answer_ask(''{s1}'', true)', 'P0001'],
     ['팀원은 가입을 승인 못 한다', c, format('select public.review_member(%L, true)', d), 'P0001'],

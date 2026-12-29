@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>교환국</title>
-<meta name="claude:search" content="함께 일하는 팀 안에서만 쓰는 프로젝트 팀원 모집 워크스페이스 초안. 제안자가 프로젝트와 포지션을 올리면 팀원이 손을 들고, 제안자가 확정한다. 프로젝트마다 자리가 원으로 나란히 놓여 누가 맡았고 어디가 비었는지 보이는 장밋빛 화면. 사내 구인 공고판, 프로젝트 매칭 보드.">
+<meta name="claude:search" content="함께 일하는 팀 안에서만 쓰는 프로젝트 팀원 모집 워크스페이스 초안. 제안자가 프로젝트와 포지션을 올리면 팀원이 지원하고, 제안자가 확정한다. 프로젝트마다 자리가 원으로 나란히 놓여 누가 맡았고 어디가 비었는지 보이는 장밋빛 화면. 사내 구인 공고판, 프로젝트 매칭 보드.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600;700&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#1c0c10);--ink:light-dark(#2a1015,#fbe9e6);--soft:light-dark(#70494f,#d3aeb0);--rose:light-dark(#efb3b1,#5b1f2c);--line:light-dark(#e3c9c8,#4d2a32);--red:light-dark(#bd1329,#ff8285);--wash:light-dark(#fcefed,#2b141a)}
@@ -87,32 +87,45 @@ const isBoss=()=>boss(T(S.me)),P=id=>S.projects.find(p=>p.id===id);
 const save=()=>{if(!live)try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const vac=p=>p.seats.filter(s=>!s.fill).length;
 const LAB={open:'모집 중',run:'진행 중',done:'마감'};
-const stat=s=>s.fill?T(s.fill).name+' 확정':s.ask?T(s.ask).name+'에게 요청함':s.hands.length?s.hands.length+'명이 손들었어요':'비어 있음';
+const stat=s=>s.fill?T(s.fill).name+' 확정':s.ask?T(s.ask).name+'에게 요청함':s.hands.length?s.hands.length+'명이 지원했어요':'비어 있음';
 const row=(p,act)=>`<li><span>${act}</span><a class="btn" href="#p-${p.id}">확인하기</a></li>`;
 function board(){
  const live=S.projects.filter(p=>p.status!=='done'),open=live.filter(p=>p.status==='open').reduce((n,p)=>n+vac(p),0);
  const todo=[];for(const p of live)if(p.status==='open'){for(const s of p.seats)if(!s.fill){
-  if(isBoss()&&s.hands.length)todo.push(row(p,`<b>${esc(p.title)}</b>의 ${esc(s.name)} 자리에 ${s.hands.map(h=>T(h.m).name).join(', ')} 님이 손들었습니다.`));
+  if(isBoss()&&s.hands.length)todo.push(row(p,`<b>${esc(p.title)}</b>의 ${esc(s.name)} 자리에 ${s.hands.map(h=>T(h.m).name).join(', ')} 님이 지원했습니다.`));
   if(s.ask===S.me)todo.push(row(p,`${own(p).name} 님이 <b>${esc(p.title)}</b>의 ${esc(s.name)} 자리를 부탁했습니다.`))}
   if(isBoss()&&!vac(p))todo.push(row(p,`<b>${esc(p.title)}</b>의 모든 자리가 찼습니다. 이제 시작할 수 있습니다.`))}
  return `<div class="band rose"><div class="in"><div class="row sp"><h1>${open?`함께할 자리 ${open}개가 비어 있어요`:'지금은 빈자리가 없어요'}</h1>${isBoss()?'<a class="btn go" href="#new">프로젝트 올리기</a>':''}</div>
  <div class="tools"><input id="q" type="search" aria-label="프로젝트 검색" placeholder="프로젝트나 포지션 검색" value="${esc(S.q)}"><select id="f" aria-label="상태로 거르기">${[['all','모든 상태'],...Object.entries(LAB)].map(([k,v])=>`<option value="${k}"${S.f===k?' selected':''}>${v}</option>`).join('')}</select></div><div id="list">${list()}</div></div></div>
  ${todo.length?`<div class="band todo" style="padding-block:22px"><div class="in"><h2>${isBoss()?'결정을 기다리는 일':'나에게 온 요청'}</h2><ul>${todo.join('')}</ul></div></div>`:''}`}
 function list(){const q=S.q.trim().toLowerCase(),r=S.projects.filter(p=>(S.f==='all'||p.status===S.f)&&[p.title,p.sum,p.kind,...p.seats.map(s=>s.name)].join(' ').toLowerCase().includes(q));
- return r.map(p=>`<article class="card"><div><p class="small"><span class="${p.status==='open'?'red':'soft'}">${p.status==='open'?(vac(p)?`${p.seats.length}자리 중 ${vac(p)}자리 비어 있음`:'모든 자리가 찼어요'):LAB[p.status]}</span></p><h3><a href="#p-${p.id}">${esc(p.title)}</a></h3><p>${esc(p.sum)}</p><p class="small soft" style="margin-top:8px">${p.status==='open'?`모집은 ${fmt(p.due)}까지`:`${fmt(p.end)}까지 진행`}</p></div><div class="seats">${p.seats.map(s=>{const w=s.hands.length||s.ask;return `<a href="#p-${p.id}" class="${s.fill?'':w?'empty wait':'empty'}"><span class="face">${s.fill?short(T(s.fill)):s.ask===S.me?'내 답은?':s.ask?'답 대기':w?s.hands.length+'명':'빈자리'}</span><b>${esc(s.name)}</b><span class="small ${s.fill?'soft':'red'}">${s.fill?T(s.fill).name:s.ask===S.me?'나에게 부탁함':s.ask?T(s.ask).name+'에게 부탁함':w?'손들었어요':'구하는 중'}</span></a>`}).join('')}</div></article>`).join('')||'<p class="soft" style="padding:28px 0">조건에 맞는 프로젝트가 없습니다.</p>'}
+ return r.map(p=>`<article class="card"><div><p class="small"><span class="${p.status==='open'?'red':'soft'}">${p.status==='open'?(vac(p)?`${p.seats.length}자리 중 ${vac(p)}자리 비어 있음`:'모든 자리가 찼어요'):LAB[p.status]}</span></p><h3><a href="#p-${p.id}">${esc(p.title)}</a></h3><p>${esc(p.sum)}</p><p class="small soft" style="margin-top:8px">${p.status==='open'?`모집은 ${fmt(p.due)}까지`:`${fmt(p.end)}까지 진행`}</p></div><div class="seats">${p.seats.map(s=>{const w=s.hands.length||s.ask;return `<a href="#p-${p.id}" class="${s.fill?'':w?'empty wait':'empty'}"><span class="face">${s.fill?short(T(s.fill)):s.ask===S.me?'내 답은?':s.ask?'답 대기':w?s.hands.length+'명':'빈자리'}</span><b>${esc(s.name)}</b><span class="small ${s.fill?'soft':'red'}">${s.fill?T(s.fill).name:s.ask===S.me?'나에게 부탁함':s.ask?T(s.ask).name+'에게 부탁함':w?'지원했어요':'구하는 중'}</span></a>`}).join('')}</div></article>`).join('')||'<p class="soft" style="padding:28px 0">조건에 맞는 프로젝트가 없습니다.</p>'}
 const b=(a,t,p,s,m='',c='')=>`<button class="${c}" data-a="${a}" data-p="${p.id}" data-s="${s?.id||''}" data-m="${m}">${t}</button>`;
+const askBox=(p,s)=>`<div class="hand"><span>${own(p).name} 님이 이 자리를 부탁했습니다.</span><span class="row">${b('yes','맡을게요',p,s,'','go')}${b('no','이번엔 어려워요',p,s)}</span></div>`;
+function apply(id){
+ const p=S.projects.find(p=>p.seats.some(s=>s.id===id)),s=p?.seats.find(s=>s.id===id);if(!s)return detail();
+ const mine=s.hands.find(h=>h.m===S.me),back=`<a class="btn" href="#p-${p.id}">프로젝트로 돌아가기</a>`,say=(h,t,x='')=>`<h2>${h}</h2><p style="margin:10px 0 22px">${t}</p>${x}<div class="row">${back}</div>`;
+ const write=pre=>`<label for="msg-${s.id}">제안자에게 한마디<small class="soft">안 써도 됩니다. 해본 일이나 가능한 시간을 적으면 정하기 쉽습니다.</small><textarea id="msg-${s.id}" data-note="${s.id}" maxlength="500" style="min-height:150px" ${pre?'disabled':''}>${esc(S.notes[s.id])}</textarea></label><p class="small soft" style="margin:10px 0 20px">제안자가 확정하기 전에는 언제든 취소할 수 있습니다.</p><div class="row">${pre?'<button class="go" disabled>지원하기</button>':b('raise','지원하기',p,s,'','go')}${back}</div>`;
+ const body=s.fill===S.me?say('이 자리를 맡고 있어요','제안자가 확정했습니다.'):s.fill?say('이미 찬 자리예요','이 프로젝트의 다른 자리를 살펴보세요.'):p.status!=='open'?say('모집이 끝났어요','이 프로젝트는 지금 지원을 받지 않습니다.')
+  :isBoss()?`<h2>지원하기</h2><p class="hand" style="margin:12px 0 22px;max-width:none">팀원에게 보이는 화면을 미리 보는 중입니다. 제안자는 지원할 수 없습니다.</p>${write(true)}`
+  :s.ask===S.me?say('이미 부탁받은 자리예요','지원하지 않아도 바로 맡을 수 있습니다.',`<div style="margin-bottom:22px">${askBox(p,s)}</div>`)
+  :mine?`<h2>지원했어요</h2><p style="margin:10px 0 22px">제안자가 확정하면 이 자리를 맡게 됩니다.</p>${mine.msg?`<h3>내가 남긴 한마디</h3><p class="pre" style="margin:4px 0 22px">${esc(mine.msg)}</p>`:''}<div class="row">${back}${b('drop','지원 취소',p,s,'','link')}</div>`
+  :p.seats.some(x=>x.fill===S.me)?say('이미 이 프로젝트에 참여하고 있어요','한 프로젝트에서는 한 자리만 맡을 수 있습니다.'):`<h2 style="margin-bottom:18px">지원하기</h2>${write()}`;
+ return `<div class="band rose"><div class="in"><p><a href="#p-${p.id}">${esc(p.title)}</a></p><h1>${esc(s.name)}</h1>${s.note?`<p style="margin-top:12px;font-size:18px">${esc(s.note)}</p>`:''}<dl>${[['제안자',own(p).raw],['기간',fmt(p.start)+' ~ '+fmt(p.end)],['모집 마감',fmt(p.due)],['일하는 방식',p.way||'미정']].map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div></div>
+ <div class="band"><div class="in cols"><section>${body}</section><section><h2>어떤 프로젝트인가요</h2><p style="margin-top:10px">${esc(p.sum)}</p>${[['왜 하나요',p.why],['무엇을 하나요',p.work],['무엇이 나오나요',p.out]].filter(x=>x[1]).map(([k,v])=>`<h3>${k}</h3><p class="pre">${esc(v)}</p>`).join('')}</section></div></div>`}
 function seatHtml(p,s){
  const mine=s.hands.find(h=>h.m===S.me),inP=p.seats.some(x=>x.fill===S.me);let x='';
  if(p.status==='open'){
   if(isBoss()){
    if(s.fill)x=`<div>${b('free','확정 취소',p,s,'','link')}</div>`;
-   else{x=s.hands.map(h=>`<div class="hand"><span><b>${T(h.m).name}</b> <span class="soft small">${T(h.m).job}</span>${h.msg?`<br>${esc(h.msg)}`:''}</span>${b('fill','확정',p,s,h.m,'go')}</div>`).join('');
+   else{x=s.hands.map(h=>`<div class="hand"><span><b>${T(h.m).name}</b> <span class="soft small">${T(h.m).job}</span>${h.msg?`<br><span class="pre">${esc(h.msg)}</span>`:''}</span>${b('fill','확정',p,s,h.m,'go')}</div>`).join('');
     const can=team.filter(t=>!boss(t)&&!p.seats.some(z=>z.fill===t.id||z.ask===t.id));
-    x+=s.ask?`<div class="hand"><span>${T(s.ask).name} 님의 답을 기다리는 중</span>${b('unask','요청 취소',p,s)}</div>`:can.length?`<div class="say"><select id="ask-${s.id}" aria-label="${esc(s.name)} 자리를 부탁할 팀원">${can.map(t=>`<option value="${t.id}">${t.name}, ${t.job}</option>`).join('')}</select>${b('ask','직접 부탁하기',p,s)}</div>`:''}}
+    x+=s.ask?`<div class="hand"><span>${T(s.ask).name} 님의 답을 기다리는 중</span>${b('unask','요청 취소',p,s)}</div>`:can.length?`<div class="say"><select id="ask-${s.id}" aria-label="${esc(s.name)} 자리를 부탁할 팀원">${can.map(t=>`<option value="${t.id}">${t.name}, ${t.job}</option>`).join('')}</select>${b('ask','직접 부탁하기',p,s)}</div>`:'';
+    x+=`<p class="small soft">팀원에게는 이 자리에 ‘지원하기’ 버튼이 보입니다. <a href="#apply-${s.id}">지원 페이지 미리보기</a></p>`}}
   else if(!s.fill){
-   if(s.ask===S.me)x=`<div class="hand"><span>${own(p).name} 님이 이 자리를 부탁했습니다.</span><span class="row">${b('yes','맡을게요',p,s,'','go')}${b('no','이번엔 어려워요',p,s)}</span></div>`;
-   else if(mine)x=`<div class="hand"><span>손들었습니다. 제안자의 확정을 기다리는 중입니다.${mine.msg?`<br><span class="soft">${esc(mine.msg)}</span>`:''}</span>${b('drop','손 내리기',p,s)}</div>`;
-   else if(!inP)x=`<div class="say"><input id="msg-${s.id}" data-note="${s.id}" maxlength="80" aria-label="제안자에게 한마디" placeholder="한마디 (안 써도 됩니다)" value="${esc(S.notes[s.id])}">${b('raise','손들기',p,s,'','go')}</div>`}}
+   if(s.ask===S.me)x=askBox(p,s);
+   else if(mine)x=`<div class="hand"><span>지원했습니다. 제안자의 확정을 기다리는 중입니다.</span><a class="btn" href="#apply-${s.id}">내 지원 보기</a></div>`;
+   else if(!inP)x=`<div><a class="btn go" href="#apply-${s.id}" aria-label="${esc(s.name)} 자리에 지원하기">지원하기</a></div>`}}
  return `<div class="seat"><div class="row sp"><div><h3>${esc(s.name)}</h3><p class="soft">${esc(s.note)}</p></div><span class="small ${s.fill?'soft':'red'}">${stat(s)}</span></div>${x}</div>`}
 function detail(p){if(!p)return `<div class="band"><div class="in"><h1>없는 프로젝트예요</h1><p style="margin-top:16px"><a href="#board">공고판으로 돌아가기</a></p></div></div>`;
  return `<div class="band rose"><div class="in"><p>${LAB[p.status]}, ${esc(p.kind)}</p><h1>${esc(p.title)}</h1><p style="margin-top:12px;font-size:18px">${esc(p.sum)}</p><dl>${[['제안자',own(p).raw],['기간',fmt(p.start)+' ~ '+fmt(p.end)],['모집 마감',fmt(p.due)],['일하는 방식',p.way||'미정']].map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div></div>
@@ -121,7 +134,7 @@ function detail(p){if(!p)return `<div class="band"><div class="in"><h1>없는 �
  <section><h2 style="margin-bottom:14px">함께할 포지션</h2>${p.seats.map(s=>seatHtml(p,s)).join('')}</section></div></div>`}
 const blank=()=>({id:'',kind:KINDS[0],title:'',sum:'',why:'',work:'',out:'',start:day(7),end:day(37),due:day(5),way:'',seats:[{id:'',name:'',note:''}]});
 function form(id){
- if(!isBoss())return `<div class="band rose"><div class="in"><h1>공고는 제안자만 올릴 수 있어요</h1><p style="margin:14px 0 22px">팀원은 올라온 프로젝트에 손을 들거나, 제안자의 부탁에 답할 수 있습니다.</p><a class="btn go" href="#board">공고판 보기</a></div></div>`;
+ if(!isBoss())return `<div class="band rose"><div class="in"><h1>공고는 제안자만 올릴 수 있어요</h1><p style="margin:14px 0 22px">팀원은 올라온 프로젝트에 지원하거나, 제안자의 부탁에 답할 수 있습니다.</p><a class="btn go" href="#board">공고판 보기</a></div></div>`;
  if(!S.draft||S.draft.id!==id)S.draft=id&&P(id)?structuredClone(P(id)):blank();
  const d=S.draft,F=(k,l,h,x='')=>`<label for="d-${k}">${l}${h?`<small class="soft">${h}</small>`:''}<input id="d-${k}" data-d="${k}" value="${esc(d[k])}" ${x}></label>`,A=(k,l,h,x='')=>`<label for="d-${k}">${l}<small class="soft">${h}</small><textarea id="d-${k}" data-d="${k}" ${x}>${esc(d[k])}</textarea></label>`;
  return `<div class="band rose"><div class="in"><h1>${id?'프로젝트 고치기':'프로젝트 올리기'}</h1><p style="margin-top:12px">프로젝트는 자세히, 포지션은 짧게 적어주세요. 이미 서로 아는 팀원들이 봅니다.</p></div></div><div class="band"><div class="in"><form id="form"><h2>프로젝트</h2>
@@ -131,13 +144,13 @@ function form(id){
  <div><h2>포지션</h2>${d.seats.map((s,i)=>`<div class="pos"><input id="s-n-${i}" data-i="${i}" data-k="name" required aria-label="포지션 이름" placeholder="포지션" value="${esc(s.name)}"><input class="n" id="s-t-${i}" data-i="${i}" data-k="note" aria-label="짧은 메모" placeholder="짧은 메모 (안 써도 됩니다)" value="${esc(s.note)}"><button type="button" data-a="rm" data-m="${i}" aria-label="포지션 ${i+1} 빼기" ${d.seats.length<2?'disabled':''}>빼기</button></div>`).join('')}<button type="button" class="link" data-a="add">포지션 더하기</button></div>
  <p id="err" class="red" role="alert"></p><div class="row"><button class="go">${id?'저장하기':'팀에 올리기'}</button><a class="btn" href="#${id?'p-'+id:'board'}">취소</a></div></form></div></div>`}
 function crew(){return `${live&&isBoss()&&waiting.length?`<div class="band todo"><div class="in"><h2>가입 승인을 기다리는 사람</h2><ul>${waiting.map(t=>`<li><span><b>${t.name}</b> ${t.job}</span><span class="row"><button class="go" data-a="admit" data-m="${t.id}">승인</button><button data-a="reject" data-m="${t.id}">거절</button></span></li>`).join('')}</ul></div></div>`:''}<div class="band rose"><div class="in"><h1>함께 일하는 ${team.length}명</h1><p style="margin-top:12px">이 워크스페이스에 가입된 사람만 공고를 보고 참여합니다.</p></div></div><div class="band"><div class="in"><table><thead><tr><th>이름</th><th>주로 하는 일</th><th>맡은 자리</th></tr></thead><tbody>${team.map(t=>{const w=S.projects.filter(p=>p.status!=='done').flatMap(p=>p.seats.filter(s=>s.fill===t.id).map(s=>`<a href="#p-${p.id}">${esc(p.title)}</a>, ${esc(s.name)}`));return `<tr><th>${t.name}${t.id===S.me?' (나)':''}</th><td>${t.job}</td><td>${boss(t)?'제안자':w.join('<br>')||'<span class="soft">없음</span>'}</td></tr>`}).join('')}</tbody></table></div></div>`}
-function plan(){return `<div class="band rose"><div class="in"><h1>제안자가 부르고, 아는 팀원이 답한다</h1><ol class="steps">${[['프로젝트 올리기','제안자가 프로젝트를 자세히 설명하고 필요한 포지션을 적습니다.'],['팀에 알리기','가입된 팀원 모두의 공고판에 바로 보입니다.'],['손들기 또는 부탁하기','팀원이 먼저 손들거나, 제안자가 어울리는 사람에게 직접 부탁합니다.'],['확정','손든 사람은 제안자가 확정하고, 부탁받은 사람은 수락하면 확정됩니다.'],['시작과 마감','자리가 차면 시작하고, 끝나면 마감합니다.']].map(([a,c])=>`<li><h3>${a}</h3><p>${c}</p></li>`).join('')}</ol></div></div>
- <div class="band"><div class="in cols"><section><h2>누가 무엇을 할 수 있나</h2><table><thead><tr><th>할 일</th><th>제안자</th><th>팀원</th></tr></thead><tbody>${[['공고 올리기, 고치기, 삭제','가능','불가'],['공고와 진행 상황 보기','가능','가능'],['포지션에 손들기','해당 없음','가능'],['팀원에게 직접 부탁하기','가능','불가'],['부탁에 답하기','해당 없음','가능'],['사람 확정, 시작, 마감','가능','불가']].map(r=>`<tr>${r.map((c,i)=>`<td class="${i&&c!=='가능'?'soft':''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></section>
- <section><h2>공고에 적는 것</h2><h3>프로젝트는 자세히</h3><p>왜 하는지, 이번에 무엇을 하고 하지 않는지, 무엇이 나오는지, 언제 어떻게 일하는지 적습니다.</p><h3>포지션은 짧게</h3><p>이름과 짧은 메모면 됩니다. 이미 함께 일해본 사이라 자격 요건, 경력, 회사 소개는 묻지 않습니다.</p><h3>지원서 대신 손들기</h3><p>버튼 하나로 뜻을 전하고, 필요하면 한마디를 덧붙입니다.</p></section></div></div>`}
+function plan(){return `<div class="band rose"><div class="in"><h1>제안자가 부르고, 아는 팀원이 답한다</h1><ol class="steps">${[['프로젝트 올리기','제안자가 프로젝트를 자세히 설명하고 필요한 포지션을 적습니다.'],['팀에 알리기','가입된 팀원 모두의 공고판에 바로 보입니다.'],['지원 또는 부탁하기','팀원이 먼저 지원하거나, 제안자가 어울리는 사람에게 직접 부탁합니다.'],['확정','지원한 사람은 제안자가 확정하고, 부탁받은 사람은 수락하면 확정됩니다.'],['시작과 마감','자리가 차면 시작하고, 끝나면 마감합니다.']].map(([a,c])=>`<li><h3>${a}</h3><p>${c}</p></li>`).join('')}</ol></div></div>
+ <div class="band"><div class="in cols"><section><h2>누가 무엇을 할 수 있나</h2><table><thead><tr><th>할 일</th><th>제안자</th><th>팀원</th></tr></thead><tbody>${[['공고 올리기, 고치기, 삭제','가능','불가'],['공고와 진행 상황 보기','가능','가능'],['포지션에 지원하기','해당 없음','가능'],['팀원에게 직접 부탁하기','가능','불가'],['부탁에 답하기','해당 없음','가능'],['사람 확정, 시작, 마감','가능','불가']].map(r=>`<tr>${r.map((c,i)=>`<td class="${i&&c!=='가능'?'soft':''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></section>
+ <section><h2>공고에 적는 것</h2><h3>프로젝트는 자세히</h3><p>왜 하는지, 이번에 무엇을 하고 하지 않는지, 무엇이 나오는지, 언제 어떻게 일하는지 적습니다.</p><h3>포지션은 짧게</h3><p>이름과 짧은 메모면 됩니다. 이미 함께 일해본 사이라 자격 요건, 경력, 회사 소개는 묻지 않습니다.</p><h3>지원은 간단하게</h3><p>지원 페이지에서 버튼 하나로 뜻을 전하고, 필요하면 한마디를 덧붙입니다.</p></section></div></div>`}
 const route=()=>location.hash.slice(1)||'board';
 function draw(){const r=route();$('footer').hidden=live;
  if(live){$('.who').innerHTML=user?`<span>${T(S.me).name==='나간 팀원'?'':T(S.me).name}</span><button data-a="logout">로그아웃</button>`:'';$('nav').hidden=!!gate;if(gate){$('#main').innerHTML=door();return}}
- $('#main').innerHTML=r==='team'?crew():r==='plan'?plan():r==='new'?form(''):r.startsWith('edit-')?form(r.slice(5)):r.startsWith('p-')?detail(P(r.slice(2))):board();
+ $('#main').innerHTML=r==='team'?crew():r==='plan'?plan():r==='new'?form(''):r.startsWith('edit-')?form(r.slice(5)):r.startsWith('p-')?detail(P(r.slice(2))):r.startsWith('apply-')?apply(r.slice(6)):board();
  if(!live)$('#who').innerHTML=team.map(t=>`<option value="${t.id}"${t.id===S.me?' selected':''}>${t.name} (${boss(t)?'제안자':'팀원'})</option>`).join('');
  document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+r?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  save()}
@@ -155,8 +168,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t
  if(a==='unask'){s.ask=null;msg='요청을 취소했습니다.'}
  if(a==='yes'){settle(p,s,S.me);msg=esc(s.name)+' 자리를 맡았습니다.'}
  if(a==='no'){s.ask=null;msg='이번에는 어렵다고 답했습니다.'}
- if(a==='raise'){s.hands.push({m:S.me,msg:(S.notes[s.id]||'').trim()});delete S.notes[s.id];msg='손들었습니다.'}
- if(a==='drop'){s.hands=s.hands.filter(h=>h.m!==S.me);msg='손을 내렸습니다.'}
+ if(a==='raise'){s.hands.push({m:S.me,msg:(S.notes[s.id]||'').trim()});delete S.notes[s.id];msg='지원했습니다.'}
+ if(a==='drop'){s.hands=s.hands.filter(h=>h.m!==S.me);msg='지원을 취소했습니다.'}
  if(a==='start'){p.status='run';msg='프로젝트를 시작했습니다.'}
  if(a==='done'){p.status='done';msg='프로젝트를 마감했습니다.'}
  if(a==='reopen'){p.status='open';msg='다시 모집합니다.'}
@@ -189,7 +202,7 @@ async function remote(a,m,p,s,btn){
  const seat=v=>DB.from('seats').update(v).eq('id',s.id),stat=v=>DB.from('projects').update({status:v}).eq('id',p.id);
  const run={fill:()=>[seat({filled_by:m}).is('filled_by',null),'확정했습니다.'],free:()=>[seat({filled_by:null}),'확정을 취소했습니다.'],ask:()=>[seat({asked:$('#ask-'+s.id).value}).is('filled_by',null),'부탁했습니다.'],unask:()=>[seat({asked:null}),'요청을 취소했습니다.'],
   yes:()=>[DB.rpc('answer_ask',{p_seat:s.id,p_yes:true}),'자리를 맡았습니다.'],no:()=>[DB.rpc('answer_ask',{p_seat:s.id,p_yes:false}),'이번에는 어렵다고 답했습니다.'],
-  raise:()=>[DB.from('hands').insert({seat_id:s.id,member_id:user.id,msg:(S.notes[s.id]||'').trim()}),'손들었습니다.'],drop:()=>[DB.from('hands').delete().eq('seat_id',s.id).eq('member_id',user.id),'손을 내렸습니다.'],
+  raise:()=>[DB.from('hands').insert({seat_id:s.id,member_id:user.id,msg:(S.notes[s.id]||'').trim()}),'지원했습니다.'],drop:()=>[DB.from('hands').delete().eq('seat_id',s.id).eq('member_id',user.id),'지원을 취소했습니다.'],
   start:()=>[stat('run'),'프로젝트를 시작했습니다.'],done:()=>[stat('done'),'프로젝트를 마감했습니다.'],reopen:()=>[stat('open'),'다시 모집합니다.'],del:()=>[DB.from('projects').delete().eq('id',p.id),'프로젝트를 삭제했습니다.'],
   admit:()=>[DB.rpc('review_member',{p_member:m,p_ok:true}),'승인했습니다.'],reject:()=>[DB.rpc('review_member',{p_member:m,p_ok:false}),'거절했습니다.']}[a];
  if(!run)return;btn.disabled=true;
